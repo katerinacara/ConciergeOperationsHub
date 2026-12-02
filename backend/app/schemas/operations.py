@@ -8,7 +8,16 @@ from pydantic import BaseModel, Field, StringConstraints
 
 CommentBody = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10000)]
 HandoverSummary = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10000)]
-InvitationEmail = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=320)]
+InvitationEmail = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        to_lower=True,
+        min_length=3,
+        max_length=320,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    ),
+]
 
 
 class TicketCommentCreate(BaseModel):

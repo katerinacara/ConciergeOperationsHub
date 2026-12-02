@@ -60,8 +60,13 @@ been reconciled.
 - `GET /organizations/{organization_id}/handovers/{handover_id}` — read a handover and linked ticket IDs
 - `PATCH /organizations/{organization_id}/handovers/{handover_id}` — edit its summary (author or manager under RLS)
 - `POST /organizations/{organization_id}/handovers/{handover_id}/tickets` — attach tickets from the same organization
+- `GET /organizations/{organization_id}/invitations` — list pending invitations (owner/manager)
+- `POST /organizations/{organization_id}/invitations` — create a hashed, expiring invitation (raw token returned once)
+- `POST /invitations/redeem` — atomically redeem an invitation for the signed-in email
 
 Protected endpoints require `Authorization: Bearer <supabase-access-token>`.
 Membership is checked for every organization-scoped endpoint.
-Comments, activity, and handovers require `SUPABASE_MEMBERSHIP_SCHEMA=current`
+Comments, activity, handovers, and invitations require `SUPABASE_MEMBERSHIP_SCHEMA=current`
 because those tables do not exist in the recovered legacy schema.
+The API does not send invitation email; the manager must share the one-time token
+through the product's authorized communication flow.
