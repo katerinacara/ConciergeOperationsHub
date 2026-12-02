@@ -6,9 +6,10 @@ The audit migration records ticket creation, status/assignment changes, and
 comments in the append-only `ticket_activity` table within the same database
 transaction as each operation.
 
-Apply them only to a disposable local Supabase instance with `npx supabase db reset`.
-They must not be pushed to the linked hosted project: that project
-contains the older legacy schema and has a different migration history.
+Apply pending migrations to the local database with `npx supabase db push`.
+That command targets the local stack by default and preserves its existing data;
+do not add `--remote`. These migrations must not be pushed to the linked hosted
+project, which contains the older legacy schema and a different migration history.
 
 The legacy RPC patch based on `profiles` and `organizations.slug` is retained
 under `supabase/legacy/`, outside the CLI migration directory. Migration

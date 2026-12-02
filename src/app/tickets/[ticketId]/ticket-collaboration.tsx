@@ -16,7 +16,7 @@ type TicketActivity = {
   created_at: string;
 };
 
-type Member = { user_id: string; role: string };
+type Member = { user_id: string; role: string; email?: string | null; display_name?: string | null };
 type Department = { id: string; name: string };
 type Assignment = { assigned_user_id: string | null; assigned_department_id: string | null };
 
@@ -65,11 +65,6 @@ export default function TicketCollaboration({
   const [comment, setComment] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    setAssigneeId(assignment.assigned_user_id ?? "");
-    setDepartmentId(assignment.assigned_department_id ?? "");
-  }, [assignment.assigned_user_id, assignment.assigned_department_id]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -178,7 +173,7 @@ export default function TicketCollaboration({
               Υπεύθυνος
               <select value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                 <option value="">Χωρίς υπεύθυνο</option>
-                {members.map((member) => <option key={member.user_id} value={member.user_id}>{member.role} · {member.user_id.slice(0, 8)}</option>)}
+                {members.map((member) => <option key={member.user_id} value={member.user_id}>{member.role} · {member.display_name || member.email || member.user_id.slice(0, 8)}</option>)}
               </select>
             </label>
             <label className="text-sm font-medium">

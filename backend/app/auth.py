@@ -108,23 +108,27 @@ async def organization_list(user: dict) -> list[dict]:
 
 async def organization_members(organization_id: UUID, access_token: str) -> list[dict]:
     url, key = supabase_settings()
-    params = {
-        "select": "user_id,role",
-        "organization_id": f"eq.{organization_id}",
-        "order": "created_at.asc",
-        "limit": "100",
-    }
-    if get_settings().membership_schema == "current":
-        params["is_active"] = "eq.true"
-    else:
-        params["disabled_at"] = "is.null"
     try:
         async with httpx.AsyncClient(timeout=5) as client:
-            response = await client.get(
-                f"{url}/rest/v1/memberships",
-                params=params,
-                headers={"apikey": key, "Authorization": f"Bearer {access_token}"},
-            )
+            headers = {"apikey": key, "Authorization": f"Bearer {access_token}"}
+            if get_settings().membership_schema == "current":
+                response = await client.post(
+                    f"{url}/rest/v1/rpc/list_organization_members",
+                    json={"target_organization_id": str(organization_id)},
+                    headers=headers,
+                )
+            else:
+                response = await client.get(
+                    f"{url}/rest/v1/memberships",
+                    params={
+                        "select": "user_id,role",
+                        "organization_id": f"eq.{organization_id}",
+                        "disabled_at": "is.null",
+                        "order": "created_at.asc",
+                        "limit": "100",
+                    },
+                    headers=headers,
+                )
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=503, detail="Supabase Database unavailable") from exc
     if response.is_error:

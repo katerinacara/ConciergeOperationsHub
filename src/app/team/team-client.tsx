@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "@/utils/supabase/client";
 
 type Organization = { organization_id: string; organizations: { name: string } };
-type Member = { user_id: string; role: string };
+type Member = { user_id: string; role: string; email?: string | null; display_name?: string | null };
 type Department = { id: string; name: string };
 type Invitation = { id: string; email: string; role: string; expires_at: string; created_at: string };
 
@@ -197,7 +197,7 @@ export default function TeamClient() {
       <section className="rounded-xl border border-slate-200 bg-white">
         <h2 className="border-b border-slate-200 p-6 text-lg font-semibold">Ενεργά μέλη</h2>
         {loading ? <p role="status" className="px-6 py-8 text-center text-slate-500">Φόρτωση…</p> : members.length ? (
-          <ul className="divide-y divide-slate-200">{members.map((member) => <li key={member.user_id} className="flex items-center justify-between gap-4 px-6 py-4"><span className="font-mono text-sm text-slate-700">{member.user_id}</span><span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-900">{member.role}</span></li>)}</ul>
+          <ul className="divide-y divide-slate-200">{members.map((member) => <li key={member.user_id} className="flex items-center justify-between gap-4 px-6 py-4"><div><p className="font-medium text-slate-800">{member.display_name || member.email || `Μέλος ${member.user_id.slice(0, 8)}`}</p>{member.display_name && member.email && <p className="mt-1 text-sm text-slate-500">{member.email}</p>}</div><span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-900">{member.role}</span></li>)}</ul>
         ) : <p className="px-6 py-8 text-center text-sm text-slate-600">Δεν υπάρχουν μέλη.</p>}
       </section>
 

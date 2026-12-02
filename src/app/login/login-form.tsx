@@ -16,13 +16,14 @@ export default function LoginForm() {
       return;
     }
     const form = new FormData(event.currentTarget);
+    const displayName = String(form.get("displayName") ?? "").trim();
     const email = String(form.get("email"));
     const password = String(form.get("password"));
     setPending(true);
     setMessage("");
     try {
       const result = signup
-        ? await supabase.auth.signUp({ email, password })
+        ? await supabase.auth.signUp({ email, password, options: { data: { display_name: displayName } } })
         : await supabase.auth.signInWithPassword({ email, password });
       if (result.error) throw result.error;
       setMessage(
@@ -44,6 +45,10 @@ export default function LoginForm() {
         <p className="mt-2 text-sm text-slate-600">Hotel Concierge Operations Hub</p>
       </header>
       <form onSubmit={submit} className="space-y-4">
+        {signup && <div>
+          <label htmlFor="displayName" className="font-medium">Ονοματεπώνυμο</label>
+          <input id="displayName" name="displayName" type="text" autoComplete="name" maxLength={120} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>}
         <div>
           <label htmlFor="email" className="font-medium">Email</label>
           <input id="email" name="email" type="email" autoComplete="email" required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
