@@ -55,10 +55,12 @@ export default function RootLayout({
                 Παράδοση βάρδιας
               </Link>
 
-              <div className="flex items-center justify-between rounded-lg px-3 py-2 text-slate-500">
-                <span>Ομάδα</span>
-                <span className="text-xs">Σύντομα</span>
-              </div>
+              <Link
+                href="/team"
+                className="block rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-50"
+              >
+                Ομάδα
+              </Link>
             </nav>
           </aside>
 

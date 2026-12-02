@@ -59,6 +59,7 @@ export default function LoginForm() {
         {signup ? "Έχεις ήδη λογαριασμό; Σύνδεση" : "Νέος χρήστης; Δημιουργία λογαριασμού"}
       </button>
       <p><Link href="/tickets" className="text-sm text-teal-800 underline">Επιστροφή στα αιτήματα</Link></p>
+      <p><Link href="/invitations/redeem" className="text-sm text-teal-800 underline">Έχεις κωδικό πρόσκλησης; Αποδοχή πρόσκλησης</Link></p>
       <p><Link href="/onboarding" className="text-sm text-teal-800 underline">Δημιουργία ξενοδοχείου</Link></p>
     </div>
   );
