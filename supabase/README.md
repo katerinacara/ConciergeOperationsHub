@@ -13,6 +13,8 @@ project, which contains the older legacy schema and a different migration histor
 
 Membership deactivation is owner-only and guarded in the database so an
 organization cannot lose its last active owner.
+When a previously inactive member accepts a new invitation, their role is set
+to the role in that invitation; active members keep their existing role.
 
 The legacy RPC patch based on `profiles` and `organizations.slug` is retained
 under `supabase/legacy/`, outside the CLI migration directory. Migration
