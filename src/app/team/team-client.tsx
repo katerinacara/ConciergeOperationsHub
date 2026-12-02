@@ -171,6 +171,26 @@ export default function TeamClient() {
     finally { setPending(false); }
   }
 
+  async function deactivateMember(member: Member) {
+    if (role !== "OWNER" || !member.membership_id || !organizationId || !supabase) return;
+    const label = member.display_name || member.email || "αυτό το μέλος";
+    if (!window.confirm(`Να απενεργοποιηθεί η πρόσβαση του ${label};`)) return;
+    setPending(true); setMessage("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Η σύνδεση έληξε. Συνδέσου ξανά.");
+      const response = await fetch(`${apiUrl}/organizations/${organizationId}/members/${member.membership_id}/deactivate`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      await parseResponse<Member>(response);
+      setMembers((current) => current.filter((item) => item.membership_id !== member.membership_id));
+      setMessage("Η πρόσβαση του μέλους απενεργοποιήθηκε.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Δεν ήταν δυνατή η απενεργοποίηση του μέλους.");
+    } finally { setPending(false); }
+  }
+
   async function copyInvitationToken() {
     try {
       await navigator.clipboard.writeText(createdToken);
@@ -197,7 +217,7 @@ export default function TeamClient() {
       <section className="rounded-xl border border-slate-200 bg-white">
         <h2 className="border-b border-slate-200 p-6 text-lg font-semibold">Ενεργά μέλη</h2>
         {loading ? <p role="status" className="px-6 py-8 text-center text-slate-500">Φόρτωση…</p> : members.length ? (
-          <ul className="divide-y divide-slate-200">{members.map((member) => <li key={member.user_id} className="flex items-center justify-between gap-4 px-6 py-4"><div><p className="font-medium text-slate-800">{member.display_name || member.email || `Μέλος ${member.user_id.slice(0, 8)}`}</p>{member.display_name && member.email && <p className="mt-1 text-sm text-slate-500">{member.email}</p>}</div><span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-900">{member.role}</span></li>)}</ul>
+          <ul className="divide-y divide-slate-200">{members.map((member) => <li key={member.user_id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4"><div><p className="font-medium text-slate-800">{member.display_name || member.email || `Μέλος ${member.user_id.slice(0, 8)}`}</p>{member.display_name && member.email && <p className="mt-1 text-sm text-slate-500">{member.email}</p>}</div><div className="flex items-center gap-3"><span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-900">{member.role}</span>{role === "OWNER" && member.membership_id && <button type="button" disabled={pending} onClick={() => void deactivateMember(member)} className="text-sm text-red-700 underline disabled:opacity-50">Απενεργοποίηση</button>}</div></li>)}</ul>
         ) : <p className="px-6 py-8 text-center text-sm text-slate-600">Δεν υπάρχουν μέλη.</p>}
       </section>
 

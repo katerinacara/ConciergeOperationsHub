@@ -11,6 +11,9 @@ That command targets the local stack by default and preserves its existing data;
 do not add `--remote`. These migrations must not be pushed to the linked hosted
 project, which contains the older legacy schema and a different migration history.
 
+Membership deactivation is owner-only and guarded in the database so an
+organization cannot lose its last active owner.
+
 The legacy RPC patch based on `profiles` and `organizations.slug` is retained
 under `supabase/legacy/`, outside the CLI migration directory. Migration
 `20261203090000_allow_multiple_organizations.sql` is the current-schema version:
