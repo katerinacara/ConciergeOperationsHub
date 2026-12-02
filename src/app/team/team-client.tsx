@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "@/utils/supabase/client";
 
 type Organization = { organization_id: string; organizations: { name: string } };
-type Member = { user_id: string; role: string; email?: string | null; display_name?: string | null };
+type Member = { membership_id?: string; user_id: string; role: string; email?: string | null; display_name?: string | null };
 type Department = { id: string; name: string };
 type Invitation = { id: string; email: string; role: string; expires_at: string; created_at: string };
 

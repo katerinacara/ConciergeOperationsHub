@@ -5,18 +5,20 @@ import { supabase } from "@/utils/supabase/client";
 
 type TicketComment = {
   id: string;
+  author_membership_id: string;
   body: string;
   created_at: string;
 };
 
 type TicketActivity = {
   id: string;
+  actor_membership_id: string | null;
   event_type: string;
   details: Record<string, unknown>;
   created_at: string;
 };
 
-type Member = { user_id: string; role: string; email?: string | null; display_name?: string | null };
+type Member = { membership_id?: string; user_id: string; role: string; email?: string | null; display_name?: string | null };
 type Department = { id: string; name: string };
 type Assignment = { assigned_user_id: string | null; assigned_department_id: string | null };
 
@@ -76,25 +78,25 @@ export default function TicketCollaboration({
         if (!session) throw new Error("Συνδέσου για να δεις τη συνεργασία του αιτήματος.");
         const headers = { Authorization: `Bearer ${session.access_token}` };
         const ticketPath = `${apiUrl}/organizations/${organizationId}/tickets/${ticketId}`;
-        const [commentResult, activityResult, contextResult] = await Promise.allSettled([
+        const [commentResult, activityResult, contextResult, memberResult] = await Promise.allSettled([
           fetch(`${ticketPath}/comments`, { headers }).then(responseJson<TicketComment[]>),
           fetch(`${ticketPath}/activity`, { headers }).then(responseJson<TicketActivity[]>),
           fetch(`${apiUrl}/organizations/${organizationId}/me`, { headers }).then(responseJson<{ role: string }>),
+          fetch(`${apiUrl}/organizations/${organizationId}/members`, { headers }).then(responseJson<Member[]>),
         ]);
 
         if (!active) return;
         if (commentResult.status === "fulfilled") setComments(commentResult.value);
         else setMessage(commentResult.reason instanceof Error ? commentResult.reason.message : "Δεν ήταν δυνατή η φόρτωση των σχολίων.");
         if (activityResult.status === "fulfilled") setActivity(activityResult.value);
+        if (memberResult.status === "fulfilled") setMembers(memberResult.value);
         if (contextResult.status === "fulfilled") {
           setRole(contextResult.value.role);
           if (["OWNER", "MANAGER"].includes(contextResult.value.role)) {
-            const [memberResult, departmentResult] = await Promise.allSettled([
-              fetch(`${apiUrl}/organizations/${organizationId}/members`, { headers }).then(responseJson<Member[]>),
+            const [departmentResult] = await Promise.allSettled([
               fetch(`${apiUrl}/organizations/${organizationId}/departments`, { headers }).then(responseJson<Department[]>),
             ]);
             if (!active) return;
-            if (memberResult.status === "fulfilled") setMembers(memberResult.value);
             if (departmentResult.status === "fulfilled") setDepartments(departmentResult.value);
           }
         }
@@ -160,6 +162,11 @@ export default function TicketCollaboration({
     }
   }
 
+  const memberNames = new Map(members.map((member) => [
+    member.membership_id,
+    member.display_name || member.email || member.user_id.slice(0, 8),
+  ]).filter((entry): entry is [string, string] => Boolean(entry[0])));
+
   return (
     <div className="space-y-6">
       {role && ["OWNER", "MANAGER"].includes(role) && (
@@ -202,7 +209,7 @@ export default function TicketCollaboration({
             {comments.map((item) => (
               <li key={item.id} className="rounded-lg bg-slate-50 p-4">
                 <p className="whitespace-pre-wrap text-sm text-slate-800">{item.body}</p>
-                <p className="mt-2 text-xs text-slate-500">{formatDate(item.created_at)}</p>
+                <p className="mt-2 text-xs text-slate-500">{memberNames.get(item.author_membership_id) ?? "Μέλος ομάδας"} · {formatDate(item.created_at)}</p>
               </li>
             ))}
           </ul>
@@ -227,7 +234,7 @@ export default function TicketCollaboration({
               <li key={item.id} className="border-l-2 border-teal-700 pl-4">
                 <p className="text-sm font-medium">{eventLabels[item.event_type] ?? item.event_type}</p>
                 {item.event_type === "STATUS_CHANGED" && <p className="mt-1 text-sm text-slate-600">{String(item.details.from)} → {String(item.details.to)}</p>}
-                <p className="mt-1 text-xs text-slate-500">{formatDate(item.created_at)}</p>
+                <p className="mt-1 text-xs text-slate-500">{formatDate(item.created_at)}{item.actor_membership_id && memberNames.has(item.actor_membership_id) ? ` · ${memberNames.get(item.actor_membership_id)}` : ""}</p>
               </li>
             ))}
           </ol>
