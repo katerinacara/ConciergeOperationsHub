@@ -47,3 +47,8 @@ class TicketCreate(BaseModel):
 
 class TicketStatusUpdate(BaseModel):
     status: TicketStatus
+
+
+class TicketAssignmentUpdate(BaseModel):
+    assigned_user_id: UUID | None = None
+    assigned_department_id: UUID | None = None

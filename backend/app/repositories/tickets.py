@@ -3,7 +3,7 @@ from fastapi import HTTPException
 
 from app.auth import supabase_settings
 from app.config import get_settings
-from app.schemas.tickets import TicketCreate, TicketStatus
+from app.schemas.tickets import TicketAssignmentUpdate, TicketCreate, TicketStatus
 
 
 async def create_ticket(
@@ -229,6 +229,102 @@ async def update_ticket_status(
         raise HTTPException(status_code=response.status_code, detail="Ticket update not permitted")
     if response.status_code in (400, 409, 422):
         raise HTTPException(status_code=422, detail="Ticket status is not valid for this database")
+    if response.is_error:
+        raise HTTPException(status_code=503, detail="Supabase Database unavailable")
+    rows = response.json()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    return rows[0]
+
+
+async def update_ticket_assignment(
+    organization_id: str,
+    ticket_id: str,
+    access_token: str,
+    assignment: TicketAssignmentUpdate,
+) -> dict:
+    url, key = supabase_settings()
+    current_schema = get_settings().membership_schema == "current"
+    payload: dict[str, str | None] = {}
+    department_id = str(assignment.assigned_department_id) if assignment.assigned_department_id else None
+    user_id = str(assignment.assigned_user_id) if assignment.assigned_user_id else None
+
+    if department_id:
+        params = {
+            "select": "id",
+            "id": f"eq.{department_id}",
+            "organization_id": f"eq.{organization_id}",
+            "limit": "1",
+        }
+        if current_schema:
+            params["is_active"] = "eq.true"
+        try:
+            async with httpx.AsyncClient(timeout=5) as client:
+                response = await client.get(
+                    f"{url}/rest/v1/departments",
+                    params=params,
+                    headers={"apikey": key, "Authorization": f"Bearer {access_token}"},
+                )
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=503, detail="Supabase Database unavailable") from exc
+        if response.is_error:
+            raise HTTPException(status_code=503, detail="Supabase Database unavailable")
+        if not response.json():
+            raise HTTPException(status_code=422, detail="Department must be active in this organization")
+
+    assigned_membership_id = None
+    if user_id:
+        params = {
+            "select": "id" if current_schema else "user_id",
+            "organization_id": f"eq.{organization_id}",
+            "user_id": f"eq.{user_id}",
+            "limit": "1",
+            "is_active" if current_schema else "disabled_at": "eq.true" if current_schema else "is.null",
+        }
+        try:
+            async with httpx.AsyncClient(timeout=5) as client:
+                response = await client.get(
+                    f"{url}/rest/v1/memberships",
+                    params=params,
+                    headers={"apikey": key, "Authorization": f"Bearer {access_token}"},
+                )
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=503, detail="Supabase Database unavailable") from exc
+        if response.is_error:
+            raise HTTPException(status_code=503, detail="Supabase Database unavailable")
+        rows = response.json()
+        if not rows:
+            raise HTTPException(status_code=422, detail="Assignee must be an active member of this organization")
+        if current_schema:
+            assigned_membership_id = rows[0]["id"]
+
+    if current_schema:
+        payload.update(assigned_membership_id=assigned_membership_id, department_id=department_id)
+    else:
+        payload.update(assigned_user_id=user_id, assigned_department_id=department_id)
+
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.patch(
+                f"{url}/rest/v1/tickets",
+                params={
+                    "organization_id": f"eq.{organization_id}",
+                    "id": f"eq.{ticket_id}",
+                    "select": "id,title,description,status,priority,due_at,created_at,updated_at",
+                },
+                json=payload,
+                headers={
+                    "apikey": key,
+                    "Authorization": f"Bearer {access_token}",
+                    "Prefer": "return=representation",
+                },
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="Supabase Database unavailable") from exc
+    if response.status_code in (401, 403):
+        raise HTTPException(status_code=403, detail="Ticket assignment not permitted")
+    if response.status_code in (400, 409, 422):
+        raise HTTPException(status_code=422, detail="Ticket assignment is not valid")
     if response.is_error:
         raise HTTPException(status_code=503, detail="Supabase Database unavailable")
     rows = response.json()

@@ -3,9 +3,15 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.auth import current_user, organization_membership
-from app.repositories.tickets import create_ticket, get_ticket, list_tickets, update_ticket_status
-from app.schemas.tickets import TicketCreate, TicketStatus, TicketStatusUpdate
+from app.auth import current_user, organization_membership, require_organization_manager
+from app.repositories.tickets import (
+    create_ticket,
+    get_ticket,
+    list_tickets,
+    update_ticket_assignment,
+    update_ticket_status,
+)
+from app.schemas.tickets import TicketAssignmentUpdate, TicketCreate, TicketStatus, TicketStatusUpdate
 
 router = APIRouter(prefix="/organizations/{organization_id}/tickets", tags=["tickets"])
 
@@ -48,6 +54,20 @@ async def change_organization_ticket_status(
 ) -> dict:
     return await update_ticket_status(
         str(organization_id), str(ticket_id), user["_access_token"], update.status
+    )
+
+
+@router.patch("/{ticket_id}/assignment")
+async def change_organization_ticket_assignment(
+    organization_id: UUID,
+    ticket_id: UUID,
+    assignment: TicketAssignmentUpdate,
+    user: Annotated[dict, Depends(current_user)],
+    membership: Annotated[dict, Depends(organization_membership)],
+) -> dict:
+    require_organization_manager(membership)
+    return await update_ticket_assignment(
+        str(organization_id), str(ticket_id), user["_access_token"], assignment
     )
 
 
