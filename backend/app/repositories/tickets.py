@@ -6,6 +6,41 @@ from app.config import get_settings
 from app.schemas.tickets import TicketAssignmentUpdate, TicketCreate, TicketStatus
 
 
+def ticket_select_columns(current_schema: bool) -> str:
+    assignment_columns = "assigned_membership_id,department_id" if current_schema else "assigned_user_id,assigned_department_id"
+    return f"id,title,description,status,priority,due_at,created_at,updated_at,{assignment_columns}"
+
+
+async def shape_ticket(ticket: dict, organization_id: str, access_token: str) -> dict:
+    result = dict(ticket)
+    if get_settings().membership_schema == "current":
+        membership_id = result.pop("assigned_membership_id", None)
+        result["assigned_department_id"] = result.pop("department_id", None)
+        result["assigned_user_id"] = None
+        if membership_id:
+            url, key = supabase_settings()
+            try:
+                async with httpx.AsyncClient(timeout=5) as client:
+                    response = await client.get(
+                        f"{url}/rest/v1/memberships",
+                        params={
+                            "select": "user_id",
+                            "id": f"eq.{membership_id}",
+                            "organization_id": f"eq.{organization_id}",
+                            "limit": "1",
+                        },
+                        headers={"apikey": key, "Authorization": f"Bearer {access_token}"},
+                    )
+            except httpx.HTTPError as exc:
+                raise HTTPException(status_code=503, detail="Supabase Database unavailable") from exc
+            if response.is_error:
+                raise HTTPException(status_code=503, detail="Supabase Database unavailable")
+            rows = response.json()
+            if rows:
+                result["assigned_user_id"] = rows[0]["user_id"]
+    return result
+
+
 async def create_ticket(
     organization_id: str,
     membership: dict,
@@ -108,7 +143,7 @@ async def create_ticket(
         async with httpx.AsyncClient(timeout=10) as client:
             response = await client.post(
                 f"{url}/rest/v1/tickets",
-                params={"select": "id,title,description,status,priority,due_at,created_at,updated_at"},
+                params={"select": ticket_select_columns(current_schema)},
                 json=payload,
                 headers={
                     "apikey": key,
@@ -129,7 +164,7 @@ async def create_ticket(
     rows = response.json()
     if not rows:
         raise HTTPException(status_code=502, detail="Ticket was not returned by the database")
-    return rows[0]
+    return await shape_ticket(rows[0], organization_id, access_token)
 
 
 async def list_tickets(
@@ -174,12 +209,13 @@ async def get_ticket(
     access_token: str,
 ) -> dict:
     url, key = supabase_settings()
+    current_schema = get_settings().membership_schema == "current"
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             response = await client.get(
                 f"{url}/rest/v1/tickets",
                 params={
-                    "select": "id,title,description,status,priority,due_at,created_at,updated_at",
+                    "select": ticket_select_columns(current_schema),
                     "organization_id": f"eq.{organization_id}",
                     "id": f"eq.{ticket_id}",
                     "limit": "1",
@@ -196,7 +232,7 @@ async def get_ticket(
     rows = response.json()
     if not rows:
         raise HTTPException(status_code=404, detail="Ticket not found")
-    return rows[0]
+    return await shape_ticket(rows[0], organization_id, access_token)
 
 
 async def update_ticket_status(
@@ -213,7 +249,7 @@ async def update_ticket_status(
                 params={
                     "organization_id": f"eq.{organization_id}",
                     "id": f"eq.{ticket_id}",
-                    "select": "id,title,description,status,priority,due_at,created_at,updated_at",
+                    "select": ticket_select_columns(get_settings().membership_schema == "current"),
                 },
                 json={"status": status.value},
                 headers={
@@ -234,7 +270,7 @@ async def update_ticket_status(
     rows = response.json()
     if not rows:
         raise HTTPException(status_code=404, detail="Ticket not found")
-    return rows[0]
+    return await shape_ticket(rows[0], organization_id, access_token)
 
 
 async def update_ticket_assignment(
@@ -310,7 +346,7 @@ async def update_ticket_assignment(
                 params={
                     "organization_id": f"eq.{organization_id}",
                     "id": f"eq.{ticket_id}",
-                    "select": "id,title,description,status,priority,due_at,created_at,updated_at",
+                    "select": ticket_select_columns(current_schema),
                 },
                 json=payload,
                 headers={
@@ -330,4 +366,4 @@ async def update_ticket_assignment(
     rows = response.json()
     if not rows:
         raise HTTPException(status_code=404, detail="Ticket not found")
-    return rows[0]
+    return await shape_ticket(rows[0], organization_id, access_token)

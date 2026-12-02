@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "@/utils/supabase/client";
+import TicketCollaboration from "./ticket-collaboration";
 
 type Ticket = {
   id: string;
@@ -14,6 +15,8 @@ type Ticket = {
   due_at: string | null;
   created_at: string;
   updated_at: string;
+  assigned_user_id: string | null;
+  assigned_department_id: string | null;
 };
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
@@ -163,6 +166,17 @@ export default function TicketDetailsPage() {
             <p className="mt-3 whitespace-pre-wrap text-slate-700">{ticket.description || "Δεν έχει προστεθεί περιγραφή."}</p>
             <p className="mt-5 text-xs text-slate-500">Δημιουργήθηκε {formatDate(ticket.created_at)}</p>
           </section>
+
+          <TicketCollaboration
+            organizationId={organizationId}
+            ticketId={ticket.id}
+            updatedAt={ticket.updated_at}
+            assignment={{
+              assigned_user_id: ticket.assigned_user_id,
+              assigned_department_id: ticket.assigned_department_id,
+            }}
+            onAssignmentUpdated={(assignment) => setTicket((current) => current ? { ...current, ...assignment } : current)}
+          />
         </>
       ) : (
         <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
