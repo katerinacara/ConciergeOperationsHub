@@ -5,8 +5,9 @@ import { useParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "@/utils/supabase/client";
 
-type Handover = { id: string; summary: string; created_at: string; ticket_ids: string[] };
+type Handover = { id: string; summary: string; author_membership_id: string; created_at: string; ticket_ids: string[] };
 type Ticket = { id: string; title: string; status: string; priority: string; created_at: string };
+type Member = { membership_id?: string; user_id: string; role: string; email?: string | null; display_name?: string | null };
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -18,20 +19,16 @@ async function parseResponse<T>(response: Response): Promise<T> {
   return response.json();
 }
 
-export default function HandoverDetailClient() {
+export default function HandoverDetailClient({ organizationId }: { organizationId: string }) {
   const { handoverId } = useParams<{ handoverId: string }>();
-  const [organizationId, setOrganizationId] = useState("");
   const [handover, setHandover] = useState<Handover | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [summary, setSummary] = useState("");
   const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    setOrganizationId(new URLSearchParams(window.location.search).get("organization_id") ?? "");
-  }, []);
 
   useEffect(() => {
     if (!organizationId || !supabase) return;
@@ -42,18 +39,21 @@ export default function HandoverDetailClient() {
         const { data: { session } } = await supabase!.auth.getSession();
         if (!session) throw new Error("Συνδέσου για να δεις την παράδοση.");
         const headers = { Authorization: `Bearer ${session.access_token}` };
-        const [handoverResponse, ticketResponse] = await Promise.all([
+        const [handoverResponse, ticketResponse, memberResponse] = await Promise.all([
           fetch(`${apiUrl}/organizations/${organizationId}/handovers/${handoverId}`, { headers }),
           fetch(`${apiUrl}/organizations/${organizationId}/tickets?limit=100`, { headers }),
+          fetch(`${apiUrl}/organizations/${organizationId}/members`, { headers }),
         ]);
         const [handoverData, ticketData] = await Promise.all([
           parseResponse<Handover>(handoverResponse),
           parseResponse<Ticket[]>(ticketResponse),
         ]);
+        const memberRows: Member[] = memberResponse.ok ? await memberResponse.json().catch(() => []) : [];
         if (active) {
           setHandover(handoverData);
           setSummary(handoverData.summary);
           setTickets(ticketData);
+          setMembers(memberRows);
         }
       } catch (error) {
         if (active) setMessage(error instanceof Error ? error.message : "Δεν ήταν δυνατή η φόρτωση της παράδοσης.");
@@ -109,6 +109,8 @@ export default function HandoverDetailClient() {
 
   const linkedTickets = (handover?.ticket_ids ?? []).map((id) => tickets.find((ticket) => ticket.id === id) ?? { id, title: `Αίτημα ${id.slice(0, 8)}`, status: "", priority: "", created_at: "" });
   const availableTickets = tickets.filter((ticket) => !handover?.ticket_ids.includes(ticket.id));
+  const author = members.find((member) => member.membership_id === handover?.author_membership_id);
+  const authorLabel = author?.display_name || author?.email || "Μέλος ομάδας";
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -122,7 +124,7 @@ export default function HandoverDetailClient() {
           <header>
             <p className="text-sm font-medium text-teal-700">ΠΑΡΑΔΟΣΗ ΒΑΡΔΙΑΣ</p>
             <h1 className="mt-2 text-3xl font-semibold">Λεπτομέρειες παράδοσης</h1>
-            <p className="mt-2 text-sm text-slate-500">Δημιουργήθηκε {new Date(handover.created_at).toLocaleString("el-GR")}</p>
+            <p className="mt-2 text-sm text-slate-500">Δημιουργήθηκε {new Date(handover.created_at).toLocaleString("el-GR")} · {authorLabel}</p>
           </header>
 
           <form onSubmit={saveSummary} className="space-y-4 rounded-xl border border-slate-200 bg-white p-6">

@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
 
 type Organization = { organization_id: string; organizations: { name: string } };
-type Handover = { id: string; summary: string; created_at: string; ticket_ids?: string[] };
+type Handover = { id: string; summary: string; author_membership_id: string; created_at: string; ticket_ids?: string[] };
+type Member = { membership_id?: string; user_id: string; role: string; email?: string | null; display_name?: string | null };
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -15,6 +16,7 @@ export default function HandoversClient() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [organizationId, setOrganizationId] = useState("");
   const [handovers, setHandovers] = useState<Handover[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [summary, setSummary] = useState("");
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
@@ -52,15 +54,18 @@ export default function HandoversClient() {
       try {
         const { data: { session } } = await supabase!.auth.getSession();
         if (!session) throw new Error("Η σύνδεση έληξε. Συνδέσου ξανά.");
-        const response = await fetch(`${apiUrl}/organizations/${organizationId}/handovers?limit=50`, {
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        });
+        const headers = { Authorization: `Bearer ${session.access_token}` };
+        const [response, membersResponse] = await Promise.all([
+          fetch(`${apiUrl}/organizations/${organizationId}/handovers?limit=50`, { headers }),
+          fetch(`${apiUrl}/organizations/${organizationId}/members`, { headers }),
+        ]);
         if (!response.ok) {
           const result = await response.json().catch(() => null);
           throw new Error(result?.detail ?? "Δεν ήταν δυνατή η φόρτωση των handovers.");
         }
         const data: Handover[] = await response.json();
-        if (active) setHandovers(data);
+        const memberRows: Member[] = membersResponse.ok ? await membersResponse.json().catch(() => []) : [];
+        if (active) { setHandovers(data); setMembers(memberRows); }
       } catch (error) {
         if (active) setMessage(error instanceof Error ? error.message : "Παρουσιάστηκε σφάλμα.");
       } finally { if (active) setLoading(false); }
@@ -68,6 +73,10 @@ export default function HandoversClient() {
     void loadHandovers();
     return () => { active = false; };
   }, [organizationId]);
+
+  const memberNames = new Map(members.flatMap((member) => member.membership_id
+    ? [[member.membership_id, member.display_name || member.email || member.user_id.slice(0, 8)] as const]
+    : []));
 
   async function createHandover(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -125,7 +134,7 @@ export default function HandoversClient() {
             {handovers.map((handover) => (
               <li key={handover.id} className="px-6 py-5">
                 <Link href={`/handovers/${handover.id}?organization_id=${organizationId}`} className="font-medium text-teal-900 hover:underline">{handover.summary.slice(0, 120)}{handover.summary.length > 120 ? "…" : ""}</Link>
-                <p className="mt-2 text-xs text-slate-500">{new Date(handover.created_at).toLocaleString("el-GR")}</p>
+                <p className="mt-2 text-xs text-slate-500">{new Date(handover.created_at).toLocaleString("el-GR")} · {memberNames.get(handover.author_membership_id) ?? "Μέλος ομάδας"}</p>
               </li>
             ))}
           </ul>
