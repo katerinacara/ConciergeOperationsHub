@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.tickets import router as tickets_router
 from app.api.organizations import router as organizations_router
+from app.api.departments import router as departments_router
 from app.auth import organization_membership
 from app.config import get_settings
 
@@ -24,6 +25,7 @@ app.add_middleware(
 )
 app.include_router(tickets_router)
 app.include_router(organizations_router)
+app.include_router(departments_router)
 
 
 @app.get("/health", tags=["health"])

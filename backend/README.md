@@ -45,6 +45,9 @@ been reconciled.
 - `GET /health`
 - `GET /organizations` — organizations for the authenticated member
 - `GET /organizations/{organization_id}/me` — membership context
+- `GET /organizations/{organization_id}/departments` — list departments
+- `POST /organizations/{organization_id}/departments` — manager creates a department
+- `PATCH /organizations/{organization_id}/departments/{department_id}` — manager renames a department
 - `POST /organizations/{organization_id}/tickets` — create a ticket
 - `GET /organizations/{organization_id}/tickets` — list with `status`, `limit`, and `offset`
 - `GET /organizations/{organization_id}/tickets/{ticket_id}` — ticket details

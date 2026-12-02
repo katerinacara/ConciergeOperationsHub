@@ -101,3 +101,8 @@ async def organization_list(user: dict) -> list[dict]:
     if response.is_error:
         raise HTTPException(status_code=503, detail="Supabase Database unavailable")
     return response.json()
+
+
+def require_organization_manager(membership: dict) -> None:
+    if membership["role"] not in {"OWNER", "MANAGER"}:
+        raise HTTPException(status_code=403, detail="Owner or manager role required")
