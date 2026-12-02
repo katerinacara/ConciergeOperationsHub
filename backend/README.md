@@ -52,6 +52,11 @@ been reconciled.
 - `GET /organizations/{organization_id}/tickets` — list with `status`, `limit`, and `offset`
 - `GET /organizations/{organization_id}/tickets/{ticket_id}` — ticket details
 - `PATCH /organizations/{organization_id}/tickets/{ticket_id}/status` — change status
+- `GET /organizations/{organization_id}/tickets/{ticket_id}/comments` — list comments
+- `POST /organizations/{organization_id}/tickets/{ticket_id}/comments` — add a comment
+- `GET /organizations/{organization_id}/tickets/{ticket_id}/activity` — read immutable activity events
 
 Protected endpoints require `Authorization: Bearer <supabase-access-token>`.
 Membership is checked for every organization-scoped endpoint.
+Comments and activity require `SUPABASE_MEMBERSHIP_SCHEMA=current` because those
+tables do not exist in the recovered legacy schema.

@@ -39,3 +39,11 @@ class Settings:
 
 def get_settings() -> Settings:
     return Settings.from_environment()
+
+
+def require_current_schema() -> None:
+    if get_settings().membership_schema != "current":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This endpoint requires the current local schema",
+        )

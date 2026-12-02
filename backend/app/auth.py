@@ -48,7 +48,7 @@ async def organization_membership(
 ) -> dict:
     url, key = supabase_settings()
     params = {
-        "select": "role",
+        "select": "id,role" if get_settings().membership_schema == "current" else "role",
         "organization_id": f"eq.{organization_id}",
         "user_id": f"eq.{user['id']}",
         "limit": "1",
@@ -75,7 +75,10 @@ async def organization_membership(
     rows = response.json()
     if not rows:
         raise HTTPException(status_code=403, detail="Organization membership required")
-    return {"user_id": user["id"], "role": rows[0]["role"]}
+    result = {"user_id": user["id"], "role": rows[0]["role"]}
+    if "id" in rows[0]:
+        result["membership_id"] = rows[0]["id"]
+    return result
 
 
 async def organization_list(user: dict) -> list[dict]:
