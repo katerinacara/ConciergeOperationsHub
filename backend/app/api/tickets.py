@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 
 from app.auth import current_user, organization_membership
-from app.repositories.tickets import create_ticket, list_tickets
+from app.repositories.tickets import create_ticket, get_ticket, list_tickets
 from app.schemas.tickets import TicketCreate
 
 router = APIRouter(prefix="/organizations/{organization_id}/tickets", tags=["tickets"])
@@ -26,6 +26,16 @@ async def list_organization_tickets(
         limit=limit,
         offset=offset,
     )
+
+
+@router.get("/{ticket_id}")
+async def get_organization_ticket(
+    organization_id: UUID,
+    ticket_id: UUID,
+    user: Annotated[dict, Depends(current_user)],
+    membership: Annotated[dict, Depends(organization_membership)],
+) -> dict:
+    return await get_ticket(str(organization_id), str(ticket_id), user["_access_token"])
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

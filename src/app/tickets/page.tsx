@@ -173,7 +173,11 @@ export default function TicketsPage() {
             {tickets.map((ticket) => (
               <li key={ticket.id} className="flex flex-col gap-3 px-6 py-5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <h3 className="font-semibold">{ticket.title}</h3>
+                  <h3 className="font-semibold">
+                    <Link href={`/tickets/${ticket.id}?organization_id=${organizationId}`} className="hover:text-teal-800 hover:underline">
+                      {ticket.title}
+                    </Link>
+                  </h3>
                   {ticket.description && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{ticket.description}</p>}
                   <p className="mt-2 text-xs text-slate-500">
                     Δημιουργήθηκε {new Date(ticket.created_at).toLocaleString("el-GR")}

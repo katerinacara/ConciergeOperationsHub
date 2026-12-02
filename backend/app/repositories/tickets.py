@@ -105,3 +105,34 @@ async def list_tickets(
     if response.is_error:
         raise HTTPException(status_code=503, detail="Supabase Database unavailable")
     return response.json()
+
+
+async def get_ticket(
+    organization_id: str,
+    ticket_id: str,
+    access_token: str,
+) -> dict:
+    url, key = supabase_settings()
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.get(
+                f"{url}/rest/v1/tickets",
+                params={
+                    "select": "id,title,description,status,priority,due_at,created_at,updated_at",
+                    "organization_id": f"eq.{organization_id}",
+                    "id": f"eq.{ticket_id}",
+                    "limit": "1",
+                },
+                headers={"apikey": key, "Authorization": f"Bearer {access_token}"},
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="Supabase Database unavailable") from exc
+
+    if response.status_code in (401, 403):
+        raise HTTPException(status_code=response.status_code, detail="Ticket access not permitted")
+    if response.is_error:
+        raise HTTPException(status_code=503, detail="Supabase Database unavailable")
+    rows = response.json()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    return rows[0]
