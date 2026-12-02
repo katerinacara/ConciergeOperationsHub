@@ -8,7 +8,7 @@ from app.schemas.tickets import TicketAssignmentUpdate, TicketCreate, TicketStat
 
 def ticket_select_columns(current_schema: bool) -> str:
     assignment_columns = "assigned_membership_id,department_id" if current_schema else "assigned_user_id,assigned_department_id"
-    return f"id,title,description,status,priority,due_at,created_at,updated_at,{assignment_columns}"
+    return f"id,title,description,category,status,priority,due_at,created_at,updated_at,{assignment_columns}"
 
 
 async def shape_ticket(ticket: dict, organization_id: str, access_token: str) -> dict:
@@ -135,7 +135,6 @@ async def create_ticket(
         source_type = payload.pop("source_type")
         payload["source"] = "MANUAL" if source_type == "FRONT_DESK" else source_type
         payload.pop("assigned_user_id")
-        payload.pop("category")
     else:
         payload.update(created_by=membership["user_id"])
     payload.update(organization_id=organization_id, status="NEW")
@@ -174,10 +173,11 @@ async def list_tickets(
     status: str | None,
     limit: int,
     offset: int,
+    category: str | None = None,
 ) -> list[dict]:
     url, key = supabase_settings()
     params: dict[str, str] = {
-        "select": "id,title,description,status,priority,due_at,created_at,updated_at",
+        "select": "id,title,description,category,status,priority,due_at,created_at,updated_at",
         "organization_id": f"eq.{organization_id}",
         "order": "updated_at.desc",
         "limit": str(limit),
@@ -185,6 +185,8 @@ async def list_tickets(
     }
     if status:
         params["status"] = f"eq.{status}"
+    if category:
+        params["category"] = f"eq.{category}"
 
     try:
         async with httpx.AsyncClient(timeout=10) as client:

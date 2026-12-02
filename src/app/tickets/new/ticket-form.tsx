@@ -56,6 +56,7 @@ export default function TicketForm() {
         body: JSON.stringify({
           title: form.get("title"),
           description: form.get("description") || null,
+          category: form.get("category") || null,
           priority: form.get("priority"),
           source_type: form.get("source") === "MANUAL" ? "FRONT_DESK" : form.get("source"),
           due_at: dueAt ? new Date(dueAt).toISOString() : null,
@@ -95,6 +96,13 @@ export default function TicketForm() {
         <div>
           <label htmlFor="description" className="font-medium">Περιγραφή</label>
           <textarea id="description" name="description" rows={4} maxLength={10000} className={inputClass} />
+        </div>
+        <div>
+          <label htmlFor="category" className="font-medium">Κατηγορία</label>
+          <select id="category" name="category" defaultValue="" className={inputClass}>
+            <option value="">Χωρίς κατηγορία</option>
+            <option value="GUEST_REQUEST">Αίτημα επισκέπτη</option><option value="HOUSEKEEPING">Καθαριότητα</option><option value="MAINTENANCE">Συντήρηση</option><option value="FOOD_BEVERAGE">Εστίαση</option><option value="FRONT_DESK">Υποδοχή</option><option value="OTHER">Άλλο</option>
+          </select>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
           <div>

@@ -32,6 +32,7 @@ class TicketSource(StrEnum):
 
 TicketTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 TicketDescription = Annotated[str, StringConstraints(max_length=10000)] | None
+TicketCategory = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] | None
 
 
 class TicketCreate(BaseModel):
@@ -39,7 +40,7 @@ class TicketCreate(BaseModel):
     description: TicketDescription = None
     priority: TicketPriority = TicketPriority.NORMAL
     source_type: TicketSource = TicketSource.FRONT_DESK
-    category: str | None = None
+    category: TicketCategory = None
     assigned_user_id: UUID | None = None
     assigned_department_id: UUID | None = None
     due_at: datetime | None = None

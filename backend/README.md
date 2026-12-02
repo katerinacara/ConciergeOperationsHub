@@ -52,8 +52,8 @@ been reconciled.
 - `PATCH /organizations/{organization_id}/members/{membership_id}/role` — owner-only role changes; the last active owner cannot be demoted
 - `POST /organizations/{organization_id}/departments` — manager creates a department
 - `PATCH /organizations/{organization_id}/departments/{department_id}` — manager renames a department
-- `POST /organizations/{organization_id}/tickets` — create a ticket
-- `GET /organizations/{organization_id}/tickets` — list with `status`, `limit`, and `offset`
+- `POST /organizations/{organization_id}/tickets` — create a ticket with optional category
+- `GET /organizations/{organization_id}/tickets` — list with `status`, `category`, `limit`, and `offset`
 - `GET /organizations/{organization_id}/tickets/{ticket_id}` — ticket details
 - `PATCH /organizations/{organization_id}/tickets/{ticket_id}/status` — change status
 - `PATCH /organizations/{organization_id}/tickets/{ticket_id}/assignment` — assign an active organization member and/or department (owner/manager)

@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, use, useEffect, useState } from "react";
 import { supabase } from "@/utils/supabase/client";
+import { ticketCategoryLabels } from "@/utils/ticket-labels";
 import TicketCollaboration from "./ticket-collaboration";
 
 type Ticket = {
@@ -12,6 +13,7 @@ type Ticket = {
   description: string | null;
   status: string;
   priority: string;
+  category: string | null;
   due_at: string | null;
   created_at: string;
   updated_at: string;
@@ -33,18 +35,15 @@ function formatDate(value: string | null) {
   return value ? new Date(value).toLocaleString("el-GR") : "—";
 }
 
-export default function TicketDetailsPage() {
+export default function TicketDetailsPage({ searchParams }: { searchParams: Promise<{ organization_id?: string | string[] }> }) {
   const { ticketId } = useParams<{ ticketId: string }>();
-  const [organizationId, setOrganizationId] = useState("");
+  const { organization_id: organizationIdValue } = use(searchParams);
+  const organizationId = Array.isArray(organizationIdValue) ? organizationIdValue[0] ?? "" : organizationIdValue ?? "";
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [nextStatus, setNextStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    setOrganizationId(new URLSearchParams(window.location.search).get("organization_id") ?? "");
-  }, []);
 
   useEffect(() => {
     if (!organizationId) return;
@@ -133,7 +132,7 @@ export default function TicketDetailsPage() {
             <h1 className="mt-2 text-3xl font-semibold">{ticket.title}</h1>
           </header>
 
-          <section aria-label="Στοιχεία αιτήματος" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <section aria-label="Στοιχεία αιτήματος" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <article className="rounded-xl border border-slate-200 bg-white p-5">
               <h2 className="font-medium text-slate-700">Κατάσταση</h2>
               <p className="mt-3">{statusLabels[ticket.status] ?? ticket.status}</p>
@@ -145,6 +144,10 @@ export default function TicketDetailsPage() {
             <article className="rounded-xl border border-slate-200 bg-white p-5">
               <h2 className="font-medium text-slate-700">Προθεσμία</h2>
               <p className="mt-3">{formatDate(ticket.due_at)}</p>
+            </article>
+            <article className="rounded-xl border border-slate-200 bg-white p-5">
+              <h2 className="font-medium text-slate-700">Κατηγορία</h2>
+              <p className="mt-3">{ticket.category ? ticketCategoryLabels[ticket.category] ?? ticket.category : "—"}</p>
             </article>
           </section>
 

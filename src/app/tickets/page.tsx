@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ticketCategoryLabels } from "@/utils/ticket-labels";
 import { supabase } from "@/utils/supabase/client";
 
 type Organization = {
@@ -13,6 +14,7 @@ type Ticket = {
   id: string;
   title: string;
   description: string | null;
+  category: string | null;
   status: string;
   priority: string;
   due_at: string | null;
@@ -45,6 +47,7 @@ export default function TicketsPage() {
   const [organizationId, setOrganizationId] = useState("");
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [offset, setOffset] = useState(0);
   const [hasNextPage, setHasNextPage] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -101,6 +104,7 @@ export default function TicketsPage() {
         if (!session) throw new Error("Η σύνδεση έληξε. Συνδέσου ξανά.");
         const query = new URLSearchParams({ limit: String(pageSize + 1), offset: String(offset) });
         if (statusFilter) query.set("status", statusFilter);
+        if (categoryFilter) query.set("category", categoryFilter);
         const response = await fetch(`${apiUrl}/organizations/${organizationId}/tickets?${query}`, {
           headers: { Authorization: `Bearer ${session.access_token}` },
         });
@@ -126,7 +130,7 @@ export default function TicketsPage() {
 
     void loadTickets();
     return () => { active = false; };
-  }, [organizationId, statusFilter, offset]);
+  }, [organizationId, statusFilter, categoryFilter, offset]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
@@ -172,6 +176,13 @@ export default function TicketsPage() {
                 {filterStatuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
               </select>
             </label>
+            <label className="text-sm font-medium">
+              <span className="sr-only">Φίλτρο κατηγορίας</span>
+              <select aria-label="Φίλτρο κατηγορίας" value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setOffset(0); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2">
+                <option value="">Όλες οι κατηγορίες</option>
+                {Object.entries(ticketCategoryLabels).map(([category, label]) => <option key={category} value={category}>{label}</option>)}
+              </select>
+            </label>
             <Link href="/tickets/new" className="rounded-lg bg-teal-800 px-4 py-2 text-center text-sm font-medium text-white hover:bg-teal-900">
               Νέο αίτημα
             </Link>
@@ -202,6 +213,7 @@ export default function TicketsPage() {
                     </Link>
                   </h3>
                   {ticket.description && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{ticket.description}</p>}
+                  {ticket.category && <p className="mt-1 text-sm text-teal-800">{ticketCategoryLabels[ticket.category] ?? ticket.category}</p>}
                   <p className="mt-2 text-xs text-slate-500">
                     Δημιουργήθηκε {new Date(ticket.created_at).toLocaleString("el-GR")}
                     {ticket.due_at && ` · Προθεσμία ${new Date(ticket.due_at).toLocaleString("el-GR")}`}

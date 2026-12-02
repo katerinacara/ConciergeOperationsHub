@@ -24,6 +24,7 @@ async def list_organization_tickets(
     status_filter: Annotated[TicketStatus | None, Query(alias="status")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    category_filter: Annotated[str | None, Query(alias="category", min_length=1, max_length=80)] = None,
 ) -> list[dict]:
     return await list_tickets(
         str(organization_id),
@@ -31,6 +32,7 @@ async def list_organization_tickets(
         status=status_filter,
         limit=limit,
         offset=offset,
+        category=category_filter.strip() if category_filter else None,
     )
 
 

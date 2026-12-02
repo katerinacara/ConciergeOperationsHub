@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/utils/supabase/client";
+import { ticketCategoryLabels } from "@/utils/ticket-labels";
 
 type Organization = {
   organization_id: string;
@@ -14,6 +15,7 @@ type RecentTicket = {
   title: string;
   status: string;
   priority: string;
+  category: string | null;
   due_at: string | null;
   created_at: string;
 };
@@ -163,7 +165,7 @@ export default function Home() {
               <li key={ticket.id} className="flex items-center justify-between gap-4 px-6 py-4">
                 <div className="min-w-0">
                   <Link href={`/tickets/${ticket.id}?organization_id=${organizationId}`} className="font-medium hover:text-teal-800 hover:underline">{ticket.title}</Link>
-                  <p className="mt-1 text-xs text-slate-500">{new Date(ticket.created_at).toLocaleString("el-GR")}</p>
+                  <p className="mt-1 text-xs text-slate-500">{ticket.category ? `${ticketCategoryLabels[ticket.category] ?? ticket.category} · ` : ""}{new Date(ticket.created_at).toLocaleString("el-GR")}</p>
                 </div>
                 <span className="shrink-0 rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-900">{statusLabels[ticket.status] ?? ticket.status}</span>
               </li>
