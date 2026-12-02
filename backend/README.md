@@ -20,7 +20,7 @@ and start the server:
 ```powershell
 py -m venv backend/.venv
 backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
-backend/.venv/Scripts/python -m uvicorn app.main:app --app-dir backend --reload --port 8000
+backend/.venv/Scripts/python -m uvicorn app.main:app --app-dir backend --env-file backend/.env --reload --port 8000
 ```
 
 The interactive API reference is available at `http://127.0.0.1:8000/docs`.
@@ -63,6 +63,7 @@ been reconciled.
 - `POST /organizations/{organization_id}/handovers/{handover_id}/tickets` — attach tickets from the same organization
 - `GET /organizations/{organization_id}/invitations` — list pending invitations (owner/manager)
 - `POST /organizations/{organization_id}/invitations` — create a hashed, expiring invitation (raw token returned once)
+- `DELETE /organizations/{organization_id}/invitations/{invitation_id}` — revoke a pending invitation
 - `POST /invitations/redeem` — atomically redeem an invitation for the signed-in email
 
 Protected endpoints require `Authorization: Bearer <supabase-access-token>`.

@@ -104,3 +104,30 @@ async def redeem_invitation(access_token: str, token: str) -> dict:
     if not organization_id:
         raise HTTPException(status_code=422, detail="Invitation could not be redeemed")
     return {"organization_id": organization_id}
+
+
+async def revoke_invitation(organization_id: str, invitation_id: str, access_token: str) -> None:
+    url, key = supabase_settings()
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.delete(
+                f"{url}/rest/v1/invitations",
+                params={
+                    "id": f"eq.{invitation_id}",
+                    "organization_id": f"eq.{organization_id}",
+                    "select": "id",
+                },
+                headers={
+                    "apikey": key,
+                    "Authorization": f"Bearer {access_token}",
+                    "Prefer": "return=representation",
+                },
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="Supabase Database unavailable") from exc
+    if response.status_code in (401, 403):
+        raise HTTPException(status_code=403, detail="Invitation revocation not permitted")
+    if response.is_error:
+        raise HTTPException(status_code=503, detail="Supabase Database unavailable")
+    if not response.json():
+        raise HTTPException(status_code=404, detail="Invitation not found")
