@@ -13,6 +13,7 @@ export default function TicketForm() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [organizationId, setOrganizationId] = useState("");
   const [message, setMessage] = useState("");
+  const [createdTicketId, setCreatedTicketId] = useState("");
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -38,32 +39,39 @@ export default function TicketForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !organizationId) { setMessage("Δεν υπάρχει ενεργό ξενοδοχείο για τον λογαριασμό."); return; }
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { setMessage("Η σύνδεση έληξε. Συνδέσου ξανά."); return; }
+    const formElement = event.currentTarget;
+    setCreatedTicketId("");
+    if (!supabase) { setMessage("Λείπουν οι ρυθμίσεις Supabase από το .env.local."); return; }
+    if (!organizationId) { setMessage("Δεν υπάρχει ενεργό ξενοδοχείο για τον λογαριασμό."); return; }
     const form = new FormData(event.currentTarget);
     const dueAt = String(form.get("dueAt") ?? "");
     setPending(true);
     setMessage("");
-    const response = await fetch(`${apiUrl}/organizations/${organizationId}/tickets`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: form.get("title"),
-        description: form.get("description") || null,
-        priority: form.get("priority"),
-        source_type: form.get("source") === "MANUAL" ? "FRONT_DESK" : form.get("source"),
-        due_at: dueAt ? new Date(dueAt).toISOString() : null,
-      }),
-    });
-    setPending(false);
-    if (!response.ok) {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Η σύνδεση έληξε. Συνδέσου ξανά.");
+      const response = await fetch(`${apiUrl}/organizations/${organizationId}/tickets`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: form.get("title"),
+          description: form.get("description") || null,
+          priority: form.get("priority"),
+          source_type: form.get("source") === "MANUAL" ? "FRONT_DESK" : form.get("source"),
+          due_at: dueAt ? new Date(dueAt).toISOString() : null,
+        }),
+      });
       const result = await response.json().catch(() => null);
-      setMessage(result?.detail ?? "Δεν ήταν δυνατή η αποθήκευση του αιτήματος.");
-      return;
+      if (!response.ok) throw new Error(result?.detail ?? "Δεν ήταν δυνατή η αποθήκευση του αιτήματος.");
+      if (!result?.id) throw new Error("Το αίτημα δημιουργήθηκε, αλλά δεν επιστράφηκε το αναγνωριστικό του.");
+      setCreatedTicketId(result.id);
+      setMessage("Το αίτημα δημιουργήθηκε.");
+      formElement.reset();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Δεν ήταν δυνατή η αποθήκευση του αιτήματος.");
+    } finally {
+      setPending(false);
     }
-    setMessage("Το αίτημα δημιουργήθηκε.");
-    event.currentTarget.reset();
   }
 
   return (
@@ -106,7 +114,7 @@ export default function TicketForm() {
             <option value="MANUAL">Προφορικά ή από εργαζόμενο</option><option value="PHONE">Τηλέφωνο</option><option value="EMAIL">Email</option><option value="WHATSAPP">WhatsApp</option><option value="OTHER">Άλλη πηγή</option>
           </select>
         </div>
-        {message && <p role="status" className="rounded-lg bg-amber-50 p-4 text-sm text-amber-950">{message} {message.includes("Συνδέσου") && <Link href="/login" className="underline">Σύνδεση</Link>} {message.includes("ξενοδοχείο") && <Link href="/onboarding" className="underline">Δημιουργία ξενοδοχείου</Link>}</p>}
+        {message && <div role="status" className="rounded-lg bg-amber-50 p-4 text-sm text-amber-950"><p>{message} {message.includes("Συνδέσου") && <Link href="/login" className="underline">Σύνδεση</Link>} {message.includes("ξενοδοχείο") && <Link href="/onboarding" className="underline">Δημιουργία ξενοδοχείου</Link>}</p>{createdTicketId && <Link href={`/tickets/${createdTicketId}?organization_id=${organizationId}`} className="mt-2 inline-block font-medium text-teal-900 underline">Άνοιγμα αιτήματος</Link>}</div>}
         <button type="submit" disabled={pending || !organizationId} className="rounded-lg bg-teal-800 px-4 py-2 font-medium text-white disabled:opacity-50">
           {pending ? "Αποθήκευση…" : "Αποθήκευση αιτήματος"}
         </button>
