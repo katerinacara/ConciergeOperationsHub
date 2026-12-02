@@ -1,26 +1,66 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f4f7f5;
+  --foreground: #17251d;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-slate-50: #f4f7f5;
+  --color-slate-100: #e9efeb;
+  --color-slate-200: #d7e1da;
+  --color-slate-300: #bdcbc2;
+  --color-slate-400: #82948a;
+  --color-slate-500: #56685e;
+  --color-slate-600: #405248;
+  --color-slate-700: #314238;
+  --color-slate-800: #24342b;
+  --color-slate-900: #17271f;
+  --color-slate-950: #0c1711;
+  --color-teal-50: #e8f4ed;
+  --color-teal-100: #d2e9db;
+  --color-teal-200: #add6bd;
+  --color-teal-300: #7fbd99;
+  --color-teal-400: #4b9b70;
+  --color-teal-500: #2e7d56;
+  --color-teal-600: #226746;
+  --color-teal-700: #195338;
+  --color-teal-800: #12432e;
+  --color-teal-900: #0d3525;
+  --color-teal-950: #071d14;
+  --color-amber-50: #fff7e6;
+  --color-amber-950: #70470d;
+  --color-red-50: #fff1ef;
+  --color-red-700: #a42f26;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #cfe7d8;
+  color: #102a1d;
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid #347e58;
+  outline-offset: 2px;
+}
+
+:where(input, select, textarea) {
+  color: #17271f;
+}
+
+:where(input, select, textarea)::placeholder {
+  color: #64766b;
+  opacity: 1;
 }
