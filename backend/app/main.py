@@ -1,14 +1,15 @@
 from typing import Annotated
 from uuid import UUID
 
-import os
-
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.tickets import router as tickets_router
 from app.api.organizations import router as organizations_router
 from app.auth import organization_membership
+from app.config import get_settings
+
+settings = get_settings()
 
 app = FastAPI(
     title="Concierge Operations Hub API",
@@ -17,10 +18,8 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.getenv(
-        "CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
-    ).split(","),
-    allow_methods=["GET", "POST"],
+    allow_origins=list(settings.cors_allowed_origins),
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(tickets_router)

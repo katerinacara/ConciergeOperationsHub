@@ -1,6 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import BaseModel, StringConstraints
 
@@ -39,8 +40,8 @@ class TicketCreate(BaseModel):
     priority: TicketPriority = TicketPriority.NORMAL
     source_type: TicketSource = TicketSource.FRONT_DESK
     category: str | None = None
-    assigned_user_id: str | None = None
-    assigned_department_id: str | None = None
+    assigned_user_id: UUID | None = None
+    assigned_department_id: UUID | None = None
     due_at: datetime | None = None
 
 

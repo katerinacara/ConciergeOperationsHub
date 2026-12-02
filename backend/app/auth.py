@@ -1,23 +1,17 @@
-import os
 from typing import Annotated
 from uuid import UUID
 
 import httpx
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from app.config import get_settings
 
 bearer = HTTPBearer(auto_error=False)
 
 
 def supabase_settings() -> tuple[str, str]:
-    url = os.getenv("SUPABASE_URL")
-    key = os.getenv("SUPABASE_ANON_KEY")
-    if not url or not key:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Supabase authentication is not configured",
-        )
-    return url.rstrip("/"), key
+    return get_settings().supabase_credentials()
 
 
 async def current_user(
@@ -59,7 +53,7 @@ async def organization_membership(
         "user_id": f"eq.{user['id']}",
         "limit": "1",
     }
-    if os.getenv("SUPABASE_MEMBERSHIP_SCHEMA", "legacy") == "current":
+    if get_settings().membership_schema == "current":
         params["is_active"] = "eq.true"
     else:
         params["disabled_at"] = "is.null"
@@ -91,7 +85,7 @@ async def organization_list(user: dict) -> list[dict]:
         "user_id": f"eq.{user['id']}",
         "limit": "100",
     }
-    if os.getenv("SUPABASE_MEMBERSHIP_SCHEMA", "legacy") == "current":
+    if get_settings().membership_schema == "current":
         params["is_active"] = "eq.true"
     else:
         params["disabled_at"] = "is.null"

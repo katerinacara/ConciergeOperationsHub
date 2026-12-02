@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.auth import current_user, organization_membership
 from app.repositories.tickets import create_ticket, get_ticket, list_tickets, update_ticket_status
-from app.schemas.tickets import TicketCreate, TicketStatusUpdate
+from app.schemas.tickets import TicketCreate, TicketStatus, TicketStatusUpdate
 
 router = APIRouter(prefix="/organizations/{organization_id}/tickets", tags=["tickets"])
 
@@ -15,7 +15,7 @@ async def list_organization_tickets(
     organization_id: UUID,
     user: Annotated[dict, Depends(current_user)],
     membership: Annotated[dict, Depends(organization_membership)],
-    status_filter: Annotated[str | None, Query(alias="status", min_length=1, max_length=40)] = None,
+    status_filter: Annotated[TicketStatus | None, Query(alias="status")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[dict]:
@@ -59,5 +59,5 @@ async def create_organization_ticket(
     membership: Annotated[dict, Depends(organization_membership)],
 ) -> dict:
     return await create_ticket(
-        str(organization_id), membership["user_id"], user["_access_token"], ticket
+        str(organization_id), membership, user["_access_token"], ticket
     )

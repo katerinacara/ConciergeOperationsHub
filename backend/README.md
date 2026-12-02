@@ -1,0 +1,54 @@
+# FastAPI backend
+
+The API lives in `backend/` and verifies Supabase access tokens before reading
+organization data. Each organization-scoped request checks membership, and
+PostgREST receives the caller's access token so database row-level security
+continues to apply.
+
+## Local setup (PowerShell)
+
+From the repository root:
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+```
+
+Set `SUPABASE_ANON_KEY` in `backend/.env` to the local Supabase anon key. Keep
+the file private; `.env` files are ignored by Git. Then create the environment
+and start the server:
+
+```powershell
+py -m venv backend/.venv
+backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
+backend/.venv/Scripts/python -m uvicorn app.main:app --app-dir backend --reload --port 8000
+```
+
+The interactive API reference is available at `http://127.0.0.1:8000/docs`.
+`GET /health` is a liveness check and does not require Supabase credentials.
+
+## Configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `SUPABASE_URL` | Supabase project URL, such as the local API URL above |
+| `SUPABASE_ANON_KEY` | Public anon/publishable API key; never use a service-role key |
+| `SUPABASE_MEMBERSHIP_SCHEMA` | `current` uses `memberships.is_active`; `legacy` uses `memberships.disabled_at` |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated trusted frontend origins |
+
+Use `current` for the local schema migrations and `legacy` only when connecting
+to the recovered legacy schema. The two schemas are not interchangeable. Do
+not push the draft local migrations to the hosted project until its schema has
+been reconciled.
+
+## Implemented endpoints
+
+- `GET /health`
+- `GET /organizations` — organizations for the authenticated member
+- `GET /organizations/{organization_id}/me` — membership context
+- `POST /organizations/{organization_id}/tickets` — create a ticket
+- `GET /organizations/{organization_id}/tickets` — list with `status`, `limit`, and `offset`
+- `GET /organizations/{organization_id}/tickets/{ticket_id}` — ticket details
+- `PATCH /organizations/{organization_id}/tickets/{ticket_id}/status` — change status
+
+Protected endpoints require `Authorization: Bearer <supabase-access-token>`.
+Membership is checked for every organization-scoped endpoint.

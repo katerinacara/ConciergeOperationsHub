@@ -1,34 +1,94 @@
-import os
-
 import httpx
 from fastapi import HTTPException
 
 from app.auth import supabase_settings
+from app.config import get_settings
 from app.schemas.tickets import TicketCreate, TicketStatus
 
 
 async def create_ticket(
     organization_id: str,
-    user_id: str,
+    membership: dict,
     access_token: str,
     ticket: TicketCreate,
 ) -> dict:
     url, key = supabase_settings()
     payload = ticket.model_dump(mode="json")
-    current_schema = os.getenv("SUPABASE_MEMBERSHIP_SCHEMA", "legacy") == "current"
-    if current_schema:
-        async with httpx.AsyncClient(timeout=5) as client:
-            membership_response = await client.get(
-                f"{url}/rest/v1/memberships",
-                params={
+    current_schema = get_settings().membership_schema == "current"
+    assignee_user_id = payload.get("assigned_user_id")
+    department_id = payload.get("assigned_department_id")
+    if (assignee_user_id or department_id) and membership["role"] not in {"OWNER", "MANAGER"}:
+        raise HTTPException(status_code=403, detail="Only an owner or manager can assign tickets")
+
+    if department_id:
+        try:
+            async with httpx.AsyncClient(timeout=5) as client:
+                department_params = {
                     "select": "id",
+                    "id": f"eq.{department_id}",
                     "organization_id": f"eq.{organization_id}",
-                    "user_id": f"eq.{user_id}",
-                    "is_active": "eq.true",
                     "limit": "1",
-                },
-                headers={"apikey": key, "Authorization": f"Bearer {access_token}"},
-            )
+                }
+                if current_schema:
+                    department_params["is_active"] = "eq.true"
+                department_response = await client.get(
+                    f"{url}/rest/v1/departments",
+                    params=department_params,
+                    headers={"apikey": key, "Authorization": f"Bearer {access_token}"},
+                )
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=503, detail="Supabase Database unavailable") from exc
+        if department_response.is_error:
+            raise HTTPException(status_code=503, detail="Supabase Database unavailable")
+        if not department_response.json():
+            raise HTTPException(status_code=422, detail="Department must belong to this organization")
+
+    assigned_membership_id = None
+    if assignee_user_id:
+        membership_params = {
+            "select": "id" if current_schema else "user_id",
+            "organization_id": f"eq.{organization_id}",
+            "user_id": f"eq.{assignee_user_id}",
+            "limit": "1",
+        }
+        membership_params["is_active" if current_schema else "disabled_at"] = (
+            "eq.true" if current_schema else "is.null"
+        )
+        try:
+            async with httpx.AsyncClient(timeout=5) as client:
+                assignee_response = await client.get(
+                    f"{url}/rest/v1/memberships",
+                    params=membership_params,
+                    headers={"apikey": key, "Authorization": f"Bearer {access_token}"},
+                )
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=503, detail="Supabase Database unavailable") from exc
+        if assignee_response.is_error:
+            raise HTTPException(status_code=503, detail="Supabase Database unavailable")
+        assignees = assignee_response.json()
+        if not assignees:
+            raise HTTPException(status_code=422, detail="Assignee must be an active member of this organization")
+        if current_schema:
+            assigned_membership_id = assignees[0]["id"]
+
+    if current_schema:
+        if payload["description"] is None:
+            payload["description"] = ""
+        try:
+            async with httpx.AsyncClient(timeout=5) as client:
+                membership_response = await client.get(
+                    f"{url}/rest/v1/memberships",
+                    params={
+                        "select": "id",
+                        "organization_id": f"eq.{organization_id}",
+                        "user_id": f"eq.{membership['user_id']}",
+                        "is_active": "eq.true",
+                        "limit": "1",
+                    },
+                    headers={"apikey": key, "Authorization": f"Bearer {access_token}"},
+                )
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=503, detail="Supabase Database unavailable") from exc
         if membership_response.is_error:
             raise HTTPException(status_code=503, detail="Supabase Database unavailable")
         memberships = membership_response.json()
@@ -36,18 +96,19 @@ async def create_ticket(
             raise HTTPException(status_code=403, detail="Organization membership required")
         payload["created_by_membership_id"] = memberships[0]["id"]
         payload["department_id"] = payload.pop("assigned_department_id")
-        payload["assigned_membership_id"] = None
+        payload["assigned_membership_id"] = assigned_membership_id
         source_type = payload.pop("source_type")
         payload["source"] = "MANUAL" if source_type == "FRONT_DESK" else source_type
         payload.pop("assigned_user_id")
         payload.pop("category")
     else:
-        payload.update(created_by=user_id)
+        payload.update(created_by=membership["user_id"])
     payload.update(organization_id=organization_id, status="NEW")
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             response = await client.post(
                 f"{url}/rest/v1/tickets",
+                params={"select": "id,title,description,status,priority,due_at,created_at,updated_at"},
                 json=payload,
                 headers={
                     "apikey": key,
@@ -152,6 +213,7 @@ async def update_ticket_status(
                 params={
                     "organization_id": f"eq.{organization_id}",
                     "id": f"eq.{ticket_id}",
+                    "select": "id,title,description,status,priority,due_at,created_at,updated_at",
                 },
                 json={"status": status.value},
                 headers={
