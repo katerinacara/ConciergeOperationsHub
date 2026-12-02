@@ -10,7 +10,7 @@ continues to apply.
 From the repository root:
 
 ```powershell
-Copy-Item backend/.env.example backend/.env
+if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
 ```
 
 Set `SUPABASE_ANON_KEY` in `backend/.env` to the local Supabase anon key. Keep

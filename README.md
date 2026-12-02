@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Concierge Operations Hub
 
-## Getting Started
+Hotel operations workspace for tracking guest requests, assigning work, recording shift handovers, and managing hotel teams.
 
-First, run the development server:
+## Architecture
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- `src/` — Next.js frontend
+- `backend/` — FastAPI API; validates Supabase sessions and checks organization membership
+- `supabase/migrations/` — local development schema and row-level security policies
+
+The frontend and API use the same Supabase project. Organization data is queried with the signed-in user's access token so database row-level security remains active.
+
+## Run locally (Windows PowerShell)
+
+Requirements: Node.js 20.9 or newer, Python 3.11 or newer, and Docker Desktop running with Linux containers enabled.
+
+Install frontend dependencies and start the local Supabase stack:
+
+```powershell
+npx --yes pnpm@12.15.0 install
+npx supabase start
+npx supabase status -o env
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copy the `API_URL` and `ANON_KEY` values from the status output. Use the local API URL and anon key in both environment files; never use a service-role key.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```powershell
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_URL` to the local `API_URL`. Set `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_ANON_KEY` to the local `ANON_KEY`.
 
-## Learn More
+Create the Python environment and install API dependencies:
 
-To learn more about Next.js, take a look at the following resources:
+```powershell
+py -3.11 -m venv backend/.venv
+backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Run the API and frontend in separate terminals from the repository root:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```powershell
+backend/.venv/Scripts/python -m uvicorn app.main:app --app-dir backend --env-file backend/.env --reload --port 8000
+```
 
-## Deploy on Vercel
+```powershell
+npx --yes pnpm@12.15.0 dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Open the frontend at [http://localhost:3000](http://localhost:3000). The API health check is at [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health), and interactive API docs are at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Current workflows
+
+- Supabase sign-up, login, and sign-out
+- Hotel creation and organization-scoped dashboards
+- Ticket creation, filtering, details, status changes, assignments, comments, and activity history
+- Shift handovers with linked tickets
+- Team membership, departments, and expiring invitations
+
+The local Supabase migrations create the current schema. The linked hosted project still has a legacy schema; reconcile its schema and migration history before applying migrations to it. See [the Supabase notes](supabase/README.md) and [the FastAPI guide](backend/README.md).
