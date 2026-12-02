@@ -12,6 +12,7 @@ from app.api.handovers import router as handovers_router
 from app.api.invitations import router as invitations_router
 from app.api.invitations import redemption_router as invitation_redemption_router
 from app.api.members import router as members_router
+from app.api.dashboard import router as dashboard_router
 from app.auth import organization_membership
 from app.config import get_settings
 
@@ -36,6 +37,7 @@ app.include_router(handovers_router)
 app.include_router(invitations_router)
 app.include_router(invitation_redemption_router)
 app.include_router(members_router)
+app.include_router(dashboard_router)
 
 
 @app.get("/health", tags=["health"])
