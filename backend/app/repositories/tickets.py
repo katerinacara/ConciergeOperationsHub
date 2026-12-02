@@ -4,7 +4,7 @@ import httpx
 from fastapi import HTTPException
 
 from app.auth import supabase_settings
-from app.schemas.tickets import TicketCreate
+from app.schemas.tickets import TicketCreate, TicketStatus
 
 
 async def create_ticket(
@@ -130,6 +130,43 @@ async def get_ticket(
 
     if response.status_code in (401, 403):
         raise HTTPException(status_code=response.status_code, detail="Ticket access not permitted")
+    if response.is_error:
+        raise HTTPException(status_code=503, detail="Supabase Database unavailable")
+    rows = response.json()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    return rows[0]
+
+
+async def update_ticket_status(
+    organization_id: str,
+    ticket_id: str,
+    access_token: str,
+    status: TicketStatus,
+) -> dict:
+    url, key = supabase_settings()
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.patch(
+                f"{url}/rest/v1/tickets",
+                params={
+                    "organization_id": f"eq.{organization_id}",
+                    "id": f"eq.{ticket_id}",
+                },
+                json={"status": status.value},
+                headers={
+                    "apikey": key,
+                    "Authorization": f"Bearer {access_token}",
+                    "Prefer": "return=representation",
+                },
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="Supabase Database unavailable") from exc
+
+    if response.status_code in (401, 403):
+        raise HTTPException(status_code=response.status_code, detail="Ticket update not permitted")
+    if response.status_code in (400, 409, 422):
+        raise HTTPException(status_code=422, detail="Ticket status is not valid for this database")
     if response.is_error:
         raise HTTPException(status_code=503, detail="Supabase Database unavailable")
     rows = response.json()

@@ -12,6 +12,15 @@ class TicketPriority(StrEnum):
     URGENT = "URGENT"
 
 
+class TicketStatus(StrEnum):
+    NEW = "NEW"
+    OPEN = "OPEN"
+    IN_PROGRESS = "IN_PROGRESS"
+    WAITING = "WAITING"
+    COMPLETED = "COMPLETED"
+    CANCELLED = "CANCELLED"
+
+
 class TicketSource(StrEnum):
     FRONT_DESK = "FRONT_DESK"
     PHONE = "PHONE"
@@ -33,3 +42,7 @@ class TicketCreate(BaseModel):
     assigned_user_id: str | None = None
     assigned_department_id: str | None = None
     due_at: datetime | None = None
+
+
+class TicketStatusUpdate(BaseModel):
+    status: TicketStatus
