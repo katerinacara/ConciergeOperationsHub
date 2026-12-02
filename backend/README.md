@@ -55,8 +55,13 @@ been reconciled.
 - `GET /organizations/{organization_id}/tickets/{ticket_id}/comments` — list comments
 - `POST /organizations/{organization_id}/tickets/{ticket_id}/comments` — add a comment
 - `GET /organizations/{organization_id}/tickets/{ticket_id}/activity` — read immutable activity events
+- `GET /organizations/{organization_id}/handovers` — list shift handovers
+- `POST /organizations/{organization_id}/handovers` — create a handover
+- `GET /organizations/{organization_id}/handovers/{handover_id}` — read a handover and linked ticket IDs
+- `PATCH /organizations/{organization_id}/handovers/{handover_id}` — edit its summary (author or manager under RLS)
+- `POST /organizations/{organization_id}/handovers/{handover_id}/tickets` — attach tickets from the same organization
 
 Protected endpoints require `Authorization: Bearer <supabase-access-token>`.
 Membership is checked for every organization-scoped endpoint.
-Comments and activity require `SUPABASE_MEMBERSHIP_SCHEMA=current` because those
-tables do not exist in the recovered legacy schema.
+Comments, activity, and handovers require `SUPABASE_MEMBERSHIP_SCHEMA=current`
+because those tables do not exist in the recovered legacy schema.

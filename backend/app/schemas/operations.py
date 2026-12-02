@@ -17,7 +17,10 @@ class TicketCommentCreate(BaseModel):
 
 class ShiftHandoverCreate(BaseModel):
     summary: HandoverSummary
-    ticket_ids: list[UUID] = Field(default_factory=list, max_length=50)
+
+
+class ShiftHandoverTicketLink(BaseModel):
+    ticket_ids: list[UUID] = Field(min_length=1, max_length=50)
 
 
 class InvitationRole(StrEnum):
