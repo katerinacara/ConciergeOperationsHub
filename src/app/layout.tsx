@@ -41,6 +41,13 @@ export default function RootLayout({
                 Αιτήματα
               </Link>
 
+              <Link
+                href="/login"
+                className="block rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-50"
+              >
+                Σύνδεση
+              </Link>
+
               <div className="flex items-center justify-between rounded-lg px-3 py-2 text-slate-500">
                 <span>Παράδοση βάρδιας</span>
                 <span className="text-xs">Σύντομα</span>
