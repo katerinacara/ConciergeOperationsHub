@@ -10,6 +10,8 @@ Apply them only to a disposable local Supabase instance with `npx supabase db re
 They must not be pushed to the linked hosted project: that project
 contains the older legacy schema and has a different migration history.
 
-The legacy multi-organization migration is retained under `supabase/legacy/`,
-outside the CLI migration directory. It targets the recovered legacy `profiles`
-and `organizations.slug` columns, which are not part of this local schema.
+The legacy RPC patch based on `profiles` and `organizations.slug` is retained
+under `supabase/legacy/`, outside the CLI migration directory. Migration
+`20261203090000_allow_multiple_organizations.sql` is the current-schema version:
+it creates the organization and owner membership atomically without limiting
+each user to one organization.
