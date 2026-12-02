@@ -1,5 +1,37 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Run with Docker Desktop
+
+Start Docker Desktop, then from the repository root run:
+
+```bash
+docker compose up --build
+```
+
+Open [http://localhost:3000](http://localhost:3000). The app source is mounted
+into the container for development, so changes are picked up while it runs.
+Stop it with `Ctrl+C`, or run `docker compose down` in another terminal.
+
+This Compose setup runs only the Next.js UI. It does not start Supabase or
+PostgreSQL, and it does not apply the SQL migration.
+
+## Run the Python API
+
+From the repository root in PowerShell:
+
+```powershell
+py -3.13 -m venv backend\.venv
+backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --port 8000 --env-file backend\.env
+```
+
+The health endpoint is available at `http://127.0.0.1:8000/health` and the API
+docs at `http://127.0.0.1:8000/docs`. This starter API does not connect to
+Supabase until the repository-root `.env.local` is created from `.env.example`
+and `backend\.env` from `backend\.env.example`, then filled with local Supabase
+values. Do not commit real keys. The API validates the bearer token through
+Supabase Auth and reads the caller's active membership through PostgREST/RLS.
+
 ## Getting Started
 
 First, run the development server:
