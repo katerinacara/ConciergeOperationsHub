@@ -21,6 +21,8 @@ type Ticket = {
 };
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+const pageSize = 50;
+const filterStatuses = ["NEW", "OPEN", "IN_PROGRESS", "WAITING", "COMPLETED", "CANCELLED"];
 const statusLabels: Record<string, string> = {
   NEW: "Νέο",
   OPEN: "Ανοιχτό",
@@ -42,6 +44,9 @@ export default function TicketsPage() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [organizationId, setOrganizationId] = useState("");
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [hasNextPage, setHasNextPage] = useState(false);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
@@ -94,7 +99,9 @@ export default function TicketsPage() {
       try {
         const { data: { session } } = await supabase!.auth.getSession();
         if (!session) throw new Error("Η σύνδεση έληξε. Συνδέσου ξανά.");
-        const response = await fetch(`${apiUrl}/organizations/${organizationId}/tickets?limit=50`, {
+        const query = new URLSearchParams({ limit: String(pageSize + 1), offset: String(offset) });
+        if (statusFilter) query.set("status", statusFilter);
+        const response = await fetch(`${apiUrl}/organizations/${organizationId}/tickets?${query}`, {
           headers: { Authorization: `Bearer ${session.access_token}` },
         });
         if (!response.ok) {
@@ -102,10 +109,14 @@ export default function TicketsPage() {
           throw new Error(result?.detail ?? "Δεν ήταν δυνατή η φόρτωση των αιτημάτων.");
         }
         const data: Ticket[] = await response.json();
-        if (active) setTickets(data);
+        if (active) {
+          setTickets(data.slice(0, pageSize));
+          setHasNextPage(data.length > pageSize);
+        }
       } catch (error) {
         if (active) {
           setTickets([]);
+          setHasNextPage(false);
           setMessage(error instanceof Error ? error.message : "Παρουσιάστηκε σφάλμα.");
         }
       } finally {
@@ -115,7 +126,7 @@ export default function TicketsPage() {
 
     void loadTickets();
     return () => { active = false; };
-  }, [organizationId]);
+  }, [organizationId, statusFilter, offset]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
@@ -138,7 +149,7 @@ export default function TicketsPage() {
                 <select
                   aria-label="Ξενοδοχείο"
                   value={organizationId}
-                  onChange={(event) => setOrganizationId(event.target.value)}
+                  onChange={(event) => { setOrganizationId(event.target.value); setOffset(0); }}
                   className="rounded-lg border border-slate-300 bg-white px-3 py-2"
                 >
                   {organizations.map((organization) => (
@@ -149,6 +160,18 @@ export default function TicketsPage() {
                 </select>
               </label>
             )}
+            <label className="text-sm font-medium">
+              <span className="sr-only">Φίλτρο κατάστασης</span>
+              <select
+                aria-label="Φίλτρο κατάστασης"
+                value={statusFilter}
+                onChange={(event) => { setStatusFilter(event.target.value); setOffset(0); }}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2"
+              >
+                <option value="">Όλες οι καταστάσεις</option>
+                {filterStatuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
+              </select>
+            </label>
             <Link href="/tickets/new" className="rounded-lg bg-teal-800 px-4 py-2 text-center text-sm font-medium text-white hover:bg-teal-900">
               Νέο αίτημα
             </Link>
@@ -165,8 +188,8 @@ export default function TicketsPage() {
           </div>
         ) : tickets.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <h3 className="font-medium">Δεν υπάρχουν ακόμη αιτήματα</h3>
-            <p className="mt-2 text-sm text-slate-600">Δημιούργησε το πρώτο αίτημα για να ξεκινήσει η ομάδα.</p>
+            <h3 className="font-medium">{offset ? "Δεν υπάρχουν άλλα αιτήματα" : "Δεν υπάρχουν αιτήματα"}</h3>
+            <p className="mt-2 text-sm text-slate-600">{statusFilter ? "Δεν βρέθηκαν αιτήματα με αυτή την κατάσταση." : "Δημιούργησε το πρώτο αίτημα για να ξεκινήσει η ομάδα."}</p>
           </div>
         ) : (
           <ul className="divide-y divide-slate-200">
@@ -191,6 +214,17 @@ export default function TicketsPage() {
               </li>
             ))}
           </ul>
+        )}
+        {!loading && !message && (tickets.length > 0 || offset > 0) && (
+          <nav aria-label="Σελιδοποίηση αιτημάτων" className="flex items-center justify-between border-t border-slate-200 px-6 py-4">
+            <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - pageSize))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">
+              Προηγούμενα
+            </button>
+            <span className="text-sm text-slate-600">Σελίδα {offset / pageSize + 1}</span>
+            <button type="button" disabled={!hasNextPage} onClick={() => setOffset(offset + pageSize)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">
+              Επόμενα
+            </button>
+          </nav>
         )}
       </section>
     </div>
