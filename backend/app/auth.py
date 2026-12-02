@@ -106,6 +106,32 @@ async def organization_list(user: dict) -> list[dict]:
     return response.json()
 
 
+async def organization_members(organization_id: UUID, access_token: str) -> list[dict]:
+    url, key = supabase_settings()
+    params = {
+        "select": "user_id,role",
+        "organization_id": f"eq.{organization_id}",
+        "order": "created_at.asc",
+        "limit": "100",
+    }
+    if get_settings().membership_schema == "current":
+        params["is_active"] = "eq.true"
+    else:
+        params["disabled_at"] = "is.null"
+    try:
+        async with httpx.AsyncClient(timeout=5) as client:
+            response = await client.get(
+                f"{url}/rest/v1/memberships",
+                params=params,
+                headers={"apikey": key, "Authorization": f"Bearer {access_token}"},
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="Supabase Database unavailable") from exc
+    if response.is_error:
+        raise HTTPException(status_code=503, detail="Supabase Database unavailable")
+    return response.json()
+
+
 def require_organization_manager(membership: dict) -> None:
     if membership["role"] not in {"OWNER", "MANAGER"}:
         raise HTTPException(status_code=403, detail="Owner or manager role required")

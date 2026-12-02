@@ -11,6 +11,7 @@ from app.api.ticket_collaboration import router as ticket_collaboration_router
 from app.api.handovers import router as handovers_router
 from app.api.invitations import router as invitations_router
 from app.api.invitations import redemption_router as invitation_redemption_router
+from app.api.members import router as members_router
 from app.auth import organization_membership
 from app.config import get_settings
 
@@ -24,7 +25,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_allowed_origins),
-    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(tickets_router)
@@ -34,6 +35,7 @@ app.include_router(ticket_collaboration_router)
 app.include_router(handovers_router)
 app.include_router(invitations_router)
 app.include_router(invitation_redemption_router)
+app.include_router(members_router)
 
 
 @app.get("/health", tags=["health"])

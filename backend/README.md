@@ -46,6 +46,7 @@ been reconciled.
 - `GET /organizations` — organizations for the authenticated member
 - `GET /organizations/{organization_id}/me` — membership context
 - `GET /organizations/{organization_id}/departments` — list departments
+- `GET /organizations/{organization_id}/members` — active members and roles
 - `POST /organizations/{organization_id}/departments` — manager creates a department
 - `PATCH /organizations/{organization_id}/departments/{department_id}` — manager renames a department
 - `POST /organizations/{organization_id}/tickets` — create a ticket
