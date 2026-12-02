@@ -1,4 +1,3 @@
-from datetime import datetime
 from enum import StrEnum
 from typing import Annotated
 from uuid import UUID
@@ -45,12 +44,3 @@ class InvitationCreate(BaseModel):
 
 class InvitationRedeem(BaseModel):
     token: Annotated[str, StringConstraints(min_length=20, max_length=200)]
-
-
-class InvitationView(BaseModel):
-    id: UUID
-    organization_id: UUID
-    email: str
-    role: InvitationRole
-    expires_at: datetime
-    created_at: datetime
