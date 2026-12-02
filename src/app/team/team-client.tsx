@@ -25,6 +25,7 @@ export default function TeamClient() {
   const [organizationId, setOrganizationId] = useState("");
   const [role, setRole] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
+  const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
   const [departments, setDepartments] = useState<Department[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [newDepartment, setNewDepartment] = useState("");
@@ -68,6 +69,7 @@ export default function TeamClient() {
       setMessage("");
       setRole("");
       setMembers([]);
+      setRoleDrafts({});
       setDepartments([]);
       setInvitations([]);
       try {
@@ -191,6 +193,28 @@ export default function TeamClient() {
     } finally { setPending(false); }
   }
 
+  async function updateMemberRole(member: Member) {
+    const membershipId = member.membership_id;
+    const nextRole = membershipId ? roleDrafts[membershipId] : undefined;
+    if (role !== "OWNER" || !membershipId || !nextRole || nextRole === member.role || !organizationId || !supabase) return;
+    setPending(true); setMessage("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Η σύνδεση έληξε. Συνδέσου ξανά.");
+      const response = await fetch(`${apiUrl}/organizations/${organizationId}/members/${membershipId}/role`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ role: nextRole }),
+      });
+      const updated = await parseResponse<{ membership_id: string; role: string }>(response);
+      setMembers((current) => current.map((item) => item.membership_id === updated.membership_id ? { ...item, role: updated.role } : item));
+      setRoleDrafts((current) => { const drafts = { ...current }; delete drafts[membershipId]; return drafts; });
+      setMessage("Ο ρόλος του μέλους ενημερώθηκε.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Δεν ήταν δυνατή η αλλαγή ρόλου.");
+    } finally { setPending(false); }
+  }
+
   async function copyInvitationToken() {
     try {
       await navigator.clipboard.writeText(createdToken);
@@ -215,9 +239,24 @@ export default function TeamClient() {
       {message && <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-950"><p role="status">{message}</p>{message.includes("Συνδέσου") && <Link href="/login" className="mt-2 inline-block underline">Σύνδεση</Link>}</div>}
 
       <section className="rounded-xl border border-slate-200 bg-white">
-        <h2 className="border-b border-slate-200 p-6 text-lg font-semibold">Ενεργά μέλη</h2>
+        <div className="border-b border-slate-200 p-6"><h2 className="text-lg font-semibold">Ενεργά μέλη</h2>{role === "OWNER" && <p className="mt-1 text-sm text-slate-600">Οι Owners μπορούν να αλλάζουν ρόλους και να απενεργοποιούν μέλη.</p>}</div>
         {loading ? <p role="status" className="px-6 py-8 text-center text-slate-500">Φόρτωση…</p> : members.length ? (
-          <ul className="divide-y divide-slate-200">{members.map((member) => <li key={member.user_id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4"><div><p className="font-medium text-slate-800">{member.display_name || member.email || `Μέλος ${member.user_id.slice(0, 8)}`}</p>{member.display_name && member.email && <p className="mt-1 text-sm text-slate-500">{member.email}</p>}</div><div className="flex items-center gap-3"><span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-900">{member.role}</span>{role === "OWNER" && member.membership_id && <button type="button" disabled={pending} onClick={() => void deactivateMember(member)} className="text-sm text-red-700 underline disabled:opacity-50">Απενεργοποίηση</button>}</div></li>)}</ul>
+          <ul className="divide-y divide-slate-200">{members.map((member) => {
+            const membershipId = member.membership_id;
+            const roleDraft = membershipId ? roleDrafts[membershipId] ?? member.role : member.role;
+            return <li key={member.user_id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
+              <div><p className="font-medium text-slate-800">{member.display_name || member.email || `Μέλος ${member.user_id.slice(0, 8)}`}</p>{member.display_name && member.email && <p className="mt-1 text-sm text-slate-500">{member.email}</p>}</div>
+              <div className="flex flex-wrap items-center gap-3">
+                {role === "OWNER" && membershipId ? <>
+                  <select aria-label={`Ρόλος ${member.email || member.user_id.slice(0, 8)}`} value={roleDraft} onChange={(event) => setRoleDrafts((current) => ({ ...current, [membershipId]: event.target.value }))} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <option value="OWNER">Owner</option><option value="MANAGER">Manager</option><option value="STAFF">Staff</option>
+                  </select>
+                  {roleDraft !== member.role && <button type="button" disabled={pending} onClick={() => void updateMemberRole(member)} className="text-sm font-medium text-teal-800 underline disabled:opacity-50">Αποθήκευση ρόλου</button>}
+                  <button type="button" disabled={pending} onClick={() => void deactivateMember(member)} className="text-sm text-red-700 underline disabled:opacity-50">Απενεργοποίηση</button>
+                </> : <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-900">{member.role}</span>}
+              </div>
+            </li>;
+          })}</ul>
         ) : <p className="px-6 py-8 text-center text-sm text-slate-600">Δεν υπάρχουν μέλη.</p>}
       </section>
 

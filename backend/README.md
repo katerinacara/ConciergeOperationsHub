@@ -49,6 +49,7 @@ been reconciled.
 - `GET /organizations/{organization_id}/departments` — list departments
 - `GET /organizations/{organization_id}/members` — active members with organization-visible email/display name and role
 - `POST /organizations/{organization_id}/members/{membership_id}/deactivate` — owner-only access removal; preserves historical references and the last active owner
+- `PATCH /organizations/{organization_id}/members/{membership_id}/role` — owner-only role changes; the last active owner cannot be demoted
 - `POST /organizations/{organization_id}/departments` — manager creates a department
 - `PATCH /organizations/{organization_id}/departments/{department_id}` — manager renames a department
 - `POST /organizations/{organization_id}/tickets` — create a ticket
