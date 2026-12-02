@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
+import SessionControls from "./session-controls";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -42,13 +43,6 @@ export default function RootLayout({
               </Link>
 
               <Link
-                href="/login"
-                className="block rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-50"
-              >
-                Σύνδεση
-              </Link>
-
-              <Link
                 href="/handovers"
                 className="block rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-50"
               >
@@ -62,6 +56,7 @@ export default function RootLayout({
                 Ομάδα
               </Link>
             </nav>
+            <SessionControls />
           </aside>
 
           <main className="min-w-0 flex-1 px-5 py-8 md:px-10">

@@ -20,19 +20,21 @@ export default function LoginForm() {
     const password = String(form.get("password"));
     setPending(true);
     setMessage("");
-    const result = signup
-      ? await supabase.auth.signUp({ email, password })
-      : await supabase.auth.signInWithPassword({ email, password });
-    setPending(false);
-    if (result.error) {
-      setMessage(result.error.message);
-      return;
+    try {
+      const result = signup
+        ? await supabase.auth.signUp({ email, password })
+        : await supabase.auth.signInWithPassword({ email, password });
+      if (result.error) throw result.error;
+      setMessage(
+        signup && !result.data.session
+          ? "Έλεγξε το email σου για επιβεβαίωση λογαριασμού."
+          : "Συνδέθηκες. Μπορείς τώρα να ανοίξεις τα αιτήματα.",
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Δεν ήταν δυνατή η σύνδεση.");
+    } finally {
+      setPending(false);
     }
-    setMessage(
-      signup && !result.data.session
-        ? "Έλεγξε το email σου για επιβεβαίωση λογαριασμού."
-        : "Συνδέθηκες. Μπορείς τώρα να ανοίξεις τα αιτήματα.",
-    );
   }
 
   return (
